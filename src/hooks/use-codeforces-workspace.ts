@@ -2,9 +2,13 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import axios from 'axios';
 import {
   ALL_TAGS,
+  CF_AUTO_POLL_FAST_INTERVAL_MS,
+  CF_AUTO_POLL_INTERVAL_MS,
+  CF_RECENT_SUBMISSIONS_COUNT,
   DEFAULT_FILTERS,
   buildProblemStatusMap,
   computeUserStats,
+  fetchRecentUserSubmissions,
   fetchUserSubmissions,
   filterAndSortProblems,
   getAxiosErrorMessage,
@@ -12,9 +16,12 @@ import {
   loadInitialFilters,
   loadInitialTrackedUsers,
   loadOrFetchProblems,
+  mergeRecentSubmissions,
   normalizeHandleInput,
   pickAvailableUserColor,
+  readStorageJson,
   writeStorageJson,
+  type DetectedSubmissionEvent,
   type Filters,
   type Problem,
   type SerializedTrackedUser,
@@ -22,6 +29,39 @@ import {
   type SortField,
   type TrackedUser,
 } from '../lib/cf';
+
+const loadInitialHideTags = (): boolean => Boolean(readStorageJson<boolean>('cf-hide-tags'));
+
+const loadInitialAutoPoll = (): boolean => {
+  const saved = readStorageJson<boolean>('cf-auto-poll');
+  return typeof saved === 'boolean' ? saved : true;
+};
+
+const formatDetectionMessage = (events: DetectedSubmissionEvent[]): {
+  message: string;
+  tone: 'success' | 'info';
+} => {
+  const solvedCount = events.filter((e) => e.verdict === 'OK').length;
+  const first = events[0];
+  const problemLabel = first.problemName ? `${first.problemId} (${first.problemName})` : first.problemId;
+
+  if (events.length === 1) {
+    return first.verdict === 'OK'
+      ? {
+          message: `New Accepted submission detected for ${first.handle}: ${problemLabel}`,
+          tone: 'success',
+        }
+      : {
+          message: `New submission detected for ${first.handle}: ${problemLabel} — ${first.verdict}`,
+          tone: 'info',
+        };
+  }
+
+  return {
+    message: `Detected ${events.length} new submissions across tracked users (${solvedCount} Accepted).`,
+    tone: solvedCount > 0 ? 'success' : 'info',
+  };
+};
 
 export function useCodeforcesWorkspace() {
   // Core Data State
@@ -39,13 +79,21 @@ export function useCodeforcesWorkspace() {
   const [filters, setFilters] = useState<Filters>(loadInitialFilters);
   const [trackedUsers, setTrackedUsers] = useState<TrackedUser[]>(loadInitialTrackedUsers);
   const [bookmarks, setBookmarks] = useState<Set<string>>(loadInitialBookmarks);
+  const [hideTags, setHideTags] = useState<boolean>(loadInitialHideTags);
+  const [revealedTagProblems, setRevealedTagProblems] = useState<Set<string>>(() => new Set());
+  const [autoPollEnabled, setAutoPollEnabled] = useState<boolean>(loadInitialAutoPoll);
 
   // User Tracking UI State
   const [newHandle, setNewHandle] = useState('');
   const [userLoading, setUserLoading] = useState(false);
   const [refreshingUsers, setRefreshingUsers] = useState(false);
+  const [autoPolling, setAutoPolling] = useState(false);
   const [refreshProgress, setRefreshProgress] = useState<{ completed: number; total: number } | null>(null);
   const [userError, setUserError] = useState<string | null>(null);
+  const [submissionNotice, setSubmissionNotice] = useState<{
+    message: string;
+    tone: 'success' | 'info';
+  } | null>(null);
 
   // Pagination & Sorting
   const [currentPage, setCurrentPage] = useState(1);
@@ -54,13 +102,30 @@ export function useCodeforcesWorkspace() {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
   const problemsRef = useRef<Problem[]>([]);
+  const trackedUsersRef = useRef<TrackedUser[]>(trackedUsers);
+  const userLoadingRef = useRef(userLoading);
+  const refreshingUsersRef = useRef(refreshingUsers);
   const fetchControllerRef = useRef<AbortController | null>(null);
   const addUserControllerRef = useRef<AbortController | null>(null);
   const refreshUsersControllerRef = useRef<AbortController | null>(null);
+  const autoPollControllerRef = useRef<AbortController | null>(null);
+  const lastPollFinishedAtRef = useRef(0);
 
   useEffect(() => {
     problemsRef.current = problems;
   }, [problems]);
+
+  useEffect(() => {
+    trackedUsersRef.current = trackedUsers;
+  }, [trackedUsers]);
+
+  useEffect(() => {
+    userLoadingRef.current = userLoading;
+  }, [userLoading]);
+
+  useEffect(() => {
+    refreshingUsersRef.current = refreshingUsers;
+  }, [refreshingUsers]);
 
   // Persist user preferences safely
   useEffect(() => {
@@ -72,12 +137,27 @@ export function useCodeforcesWorkspace() {
   }, [filters]);
 
   useEffect(() => {
+    writeStorageJson('cf-hide-tags', hideTags);
+  }, [hideTags]);
+
+  useEffect(() => {
+    writeStorageJson('cf-auto-poll', autoPollEnabled);
+  }, [autoPollEnabled]);
+
+  useEffect(() => {
+    if (!submissionNotice) return;
+    const timer = window.setTimeout(() => setSubmissionNotice(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [submissionNotice]);
+
+  useEffect(() => {
     const usersToSave: SerializedTrackedUser[] = trackedUsers.map((u) => ({
       handle: u.handle,
       color: u.color,
       submissions: Object.fromEntries(u.submissions),
       solvedProblems: [...u.solvedProblems],
       lastUpdated: u.lastUpdated,
+      latestSubmissionId: u.latestSubmissionId,
     }));
     writeStorageJson('cf-users', usersToSave);
   }, [trackedUsers]);
@@ -130,6 +210,7 @@ export function useCodeforcesWorkspace() {
       fetchControllerRef.current?.abort();
       addUserControllerRef.current?.abort();
       refreshUsersControllerRef.current?.abort();
+      autoPollControllerRef.current?.abort();
     };
   }, [fetchProblems]);
 
@@ -178,6 +259,7 @@ export function useCodeforcesWorkspace() {
   const refreshAllUsers = useCallback(async () => {
     if (trackedUsers.length === 0 || refreshingUsers) return;
 
+    autoPollControllerRef.current?.abort();
     refreshUsersControllerRef.current?.abort();
     const controller = new AbortController();
     refreshUsersControllerRef.current = controller;
@@ -190,7 +272,12 @@ export function useCodeforcesWorkspace() {
 
     const updatedMap = new Map<
       string,
-      { submissions: Map<string, string>; solvedProblems: Set<string>; lastUpdated: number }
+      {
+        submissions: Map<string, string>;
+        solvedProblems: Set<string>;
+        lastUpdated: number;
+        latestSubmissionId: number;
+      }
     >();
     const failedHandles: string[] = [];
     let lastFailureReason: string | null = null;
@@ -205,6 +292,7 @@ export function useCodeforcesWorkspace() {
           submissions: state.submissionMap,
           solvedProblems: state.solvedProblems,
           lastUpdated: Date.now(),
+          latestSubmissionId: state.latestSubmissionId,
         });
       } catch (err) {
         if (axios.isCancel(err) || controller.signal.aborted) break;
@@ -235,6 +323,7 @@ export function useCodeforcesWorkspace() {
       }
       setRefreshingUsers(false);
       setRefreshProgress(null);
+      lastPollFinishedAtRef.current = Date.now();
     }
   }, [trackedUsers, refreshingUsers]);
 
@@ -254,13 +343,14 @@ export function useCodeforcesWorkspace() {
       return;
     }
 
+    autoPollControllerRef.current?.abort();
     addUserControllerRef.current?.abort();
     const controller = new AbortController();
     addUserControllerRef.current = controller;
 
     setUserLoading(true);
     try {
-      const { submissionMap, solvedProblems } = await fetchUserSubmissions(
+      const { submissionMap, solvedProblems, latestSubmissionId } = await fetchUserSubmissions(
         normalizedHandle,
         controller.signal
       );
@@ -284,6 +374,7 @@ export function useCodeforcesWorkspace() {
             submissions: submissionMap,
             solvedProblems,
             lastUpdated: Date.now(),
+            latestSubmissionId,
           },
         ];
       });
@@ -304,6 +395,174 @@ export function useCodeforcesWorkspace() {
   const removeUser = useCallback((handle: string) => {
     setTrackedUsers((prev) => prev.filter((u) => u.handle !== handle));
     setUserError(null);
+  }, []);
+
+  // Auto-poll recent submissions for tracked users (visibility-aware & rate-limit safe)
+  const trackedUserCount = trackedUsers.length;
+  useEffect(() => {
+    if (!autoPollEnabled || trackedUserCount === 0) {
+      autoPollControllerRef.current?.abort();
+      setAutoPolling(false);
+      return;
+    }
+
+    let cancelled = false;
+    let cycleInFlight = false;
+    let timerId: number | null = null;
+
+    const clearScheduled = () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const scheduleNext = (delayMs: number) => {
+      if (cancelled || document.hidden) return;
+      clearScheduled();
+      timerId = window.setTimeout(() => {
+        void runPollCycle();
+      }, delayMs);
+    };
+
+    const runPollCycle = async () => {
+      if (cancelled || cycleInFlight || document.hidden) return;
+
+      if (refreshingUsersRef.current || userLoadingRef.current) {
+        scheduleNext(CF_AUTO_POLL_FAST_INTERVAL_MS);
+        return;
+      }
+
+      const snapshot = trackedUsersRef.current;
+      if (snapshot.length === 0) return;
+
+      cycleInFlight = true;
+      autoPollControllerRef.current?.abort();
+      const controller = new AbortController();
+      autoPollControllerRef.current = controller;
+      setAutoPolling(true);
+
+      let anyPendingVerdict = false;
+      const detectedEvents: DetectedSubmissionEvent[] = [];
+
+      try {
+        for (const targetUser of snapshot) {
+          if (cancelled || controller.signal.aborted || document.hidden) break;
+          const stillTracked = trackedUsersRef.current.some(
+            (u) => u.handle.toLowerCase() === targetUser.handle.toLowerCase()
+          );
+          if (!stillTracked) continue;
+
+          try {
+            const recent = await fetchRecentUserSubmissions(
+              targetUser.handle,
+              CF_RECENT_SUBMISSIONS_COUNT,
+              controller.signal
+            );
+            if (cancelled || controller.signal.aborted) break;
+
+            const latestSnapshotUser = trackedUsersRef.current.find(
+              (u) => u.handle.toLowerCase() === targetUser.handle.toLowerCase()
+            );
+            if (!latestSnapshotUser) continue;
+
+            const merged = mergeRecentSubmissions(latestSnapshotUser, recent);
+            if (merged.hasPendingVerdict) {
+              anyPendingVerdict = true;
+            }
+
+            if (merged.changed) {
+              setTrackedUsers((prev) =>
+                prev.map((u) => {
+                  if (u.handle.toLowerCase() !== targetUser.handle.toLowerCase()) return u;
+                  const freshMerged = mergeRecentSubmissions(u, recent);
+                  return freshMerged.changed
+                    ? {
+                        ...u,
+                        submissions: freshMerged.submissions,
+                        solvedProblems: freshMerged.solvedProblems,
+                        latestSubmissionId: freshMerged.latestSubmissionId,
+                        lastUpdated: Date.now(),
+                      }
+                    : u;
+                })
+              );
+            }
+
+            if (merged.events.length > 0) {
+              detectedEvents.push(...merged.events);
+            }
+          } catch (err) {
+            if (axios.isCancel(err) || controller.signal.aborted) break;
+            // Transient polling errors are retried silently on the next scheduled cycle
+            console.warn(`Auto-poll skipped for ${targetUser.handle}:`, err);
+          }
+        }
+      } finally {
+        cycleInFlight = false;
+        if (!cancelled) {
+          setAutoPolling(false);
+          if (!controller.signal.aborted) {
+            lastPollFinishedAtRef.current = Date.now();
+            if (detectedEvents.length > 0) {
+              setSubmissionNotice(formatDetectionMessage(detectedEvents));
+            }
+            scheduleNext(
+              anyPendingVerdict ? CF_AUTO_POLL_FAST_INTERVAL_MS : CF_AUTO_POLL_INTERVAL_MS
+            );
+          }
+        }
+      }
+    };
+
+    const handleResume = () => {
+      if (cancelled || document.hidden) {
+        autoPollControllerRef.current?.abort();
+        clearScheduled();
+        return;
+      }
+      if (cycleInFlight) return;
+      const elapsed = Date.now() - lastPollFinishedAtRef.current;
+      if (elapsed >= 4000) {
+        clearScheduled();
+        void runPollCycle();
+      } else {
+        scheduleNext(CF_AUTO_POLL_INTERVAL_MS);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+
+    // Trigger an initial background sync shortly after mount/enable when users exist
+    scheduleNext(3500);
+
+    return () => {
+      cancelled = true;
+      clearScheduled();
+      autoPollControllerRef.current?.abort();
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+      setAutoPolling(false);
+    };
+  }, [autoPollEnabled, trackedUserCount]);
+
+  const toggleHideTags = useCallback(() => {
+    setHideTags((prev) => !prev);
+    setRevealedTagProblems(new Set());
+  }, []);
+
+  const toggleRevealProblemTags = useCallback((problemId: string) => {
+    setRevealedTagProblems((prev) => {
+      const next = new Set(prev);
+      if (next.has(problemId)) next.delete(problemId);
+      else next.add(problemId);
+      return next;
+    });
+  }, []);
+
+  const toggleAutoPoll = useCallback(() => {
+    setAutoPollEnabled((prev) => !prev);
   }, []);
 
   const toggleBookmark = useCallback((problemId: string) => {
@@ -403,12 +662,21 @@ export function useCodeforcesWorkspace() {
     setNewHandle,
     userLoading,
     refreshingUsers,
+    autoPollEnabled,
+    autoPolling,
+    toggleAutoPoll,
     refreshProgress,
     userError,
     setUserError,
+    submissionNotice,
+    setSubmissionNotice,
     addUser,
     removeUser,
     refreshAllUsers,
+    hideTags,
+    toggleHideTags,
+    revealedTagProblems,
+    toggleRevealProblemTags,
     toggleBookmark,
     toggleDivision,
     clearAllFilters,

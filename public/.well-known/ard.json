@@ -1,0 +1,9 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "CF Filter",
+    "documentationUrl": "https://cf-filter.netlify.app/llms.txt",
+    "logoUrl": "https://cf-filter.netlify.app/icon-512.png"
+  },
+  "entries": []
+}

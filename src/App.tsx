@@ -69,6 +69,9 @@ export default function CodeforcesFilter() {
     onRefreshAllUsers: () => void ws.refreshAllUsers(),
     refreshingUsers: ws.refreshingUsers,
     refreshProgress: ws.refreshProgress,
+    autoPollEnabled: ws.autoPollEnabled,
+    autoPolling: ws.autoPolling,
+    onToggleAutoPoll: ws.toggleAutoPoll,
   };
 
   return (
@@ -86,7 +89,7 @@ export default function CodeforcesFilter() {
       />
 
       {/* Navbar */}
-      <nav className="h-14 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between gap-2 px-3 sm:px-4 flex-shrink-0 z-50">
+      <header className="h-14 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between gap-2 px-3 sm:px-4 flex-shrink-0 z-50">
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
           <button
             type="button"
@@ -121,6 +124,7 @@ export default function CodeforcesFilter() {
             <Filter className="w-5 h-5 text-blue-400 flex-shrink-0" aria-hidden="true" />
             <h1 className="font-semibold text-base sm:text-lg text-white md:sr-only lg:not-sr-only whitespace-nowrap">
               CF Problems Filter
+              <span className="sr-only"> — Codeforces Problem Filter &amp; Multi-User Tracker</span>
             </h1>
           </a>
         </div>
@@ -161,26 +165,28 @@ export default function CodeforcesFilter() {
             <UserTrackerControls {...userTrackerProps} />
           </div>
 
-          <a
-            href="https://codeforces.com/problemset"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors whitespace-nowrap"
-          >
-            <ExternalLink className="w-4 h-4" aria-hidden="true" />
-            Problemset
-          </a>
-          <a
-            href="https://codeforces.com/contests"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors whitespace-nowrap"
-          >
-            <ExternalLink className="w-4 h-4" aria-hidden="true" />
-            Contests
-          </a>
+          <nav aria-label="Codeforces links" className="hidden sm:flex items-center gap-1">
+            <a
+              href="https://codeforces.com/problemset"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              Problemset
+            </a>
+            <a
+              href="https://codeforces.com/contests"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 px-2.5 lg:px-3 py-1.5 text-sm text-gray-400 hover:text-white hover:bg-[#21262d] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              Contests
+            </a>
+          </nav>
         </div>
-      </nav>
+      </header>
 
       {/* Mobile & Tablet Quota Bar */}
       <div className="xl:hidden bg-[#0d1117] border-b border-[#30363d] px-4 py-2 flex items-center justify-center flex-shrink-0">
@@ -221,6 +227,13 @@ export default function CodeforcesFilter() {
           variant="error"
           message={ws.userError}
           onDismiss={() => ws.setUserError(null)}
+        />
+      )}
+      {ws.submissionNotice && (
+        <ApiAlertBanner
+          variant={ws.submissionNotice.tone}
+          message={ws.submissionNotice.message}
+          onDismiss={() => ws.setSubmissionNotice(null)}
         />
       )}
 
@@ -274,6 +287,10 @@ export default function CodeforcesFilter() {
           onToggleBookmark={ws.toggleBookmark}
           problemStatusMap={ws.problemStatusMap}
           onClearFilters={ws.clearAllFilters}
+          hideTags={ws.hideTags}
+          onToggleHideTags={ws.toggleHideTags}
+          revealedTagProblems={ws.revealedTagProblems}
+          onToggleRevealProblemTags={ws.toggleRevealProblemTags}
         />
       </div>
 

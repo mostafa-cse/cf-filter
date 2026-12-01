@@ -33,6 +33,7 @@
       content="Filter Codeforces problems by rating (800–3500), division (Div 1–4, Educational), tags &amp; year. Track solved and unsolved problems for up to 7 users."
     />
     <meta property="og:image" content="https://cf-filter.netlify.app/og-image.png" />
+    <meta property="og:image:secure_url" content="https://cf-filter.netlify.app/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -57,16 +58,12 @@
       content="Codeforces Problem Filter &amp; Multi-User Tracker interface"
     />
 
-    <!-- Web App Manifest (PWA) -->
+    <!-- Web App Manifest (PWA) & Icons -->
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-
-    <!-- Favicon -->
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3'%3E%3C/polygon%3E%3C/svg%3E"
-      type="image/svg+xml"
-    />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
@@ -75,16 +72,35 @@
         "@graph": [
           {
             "@type": "WebSite",
+            "@id": "https://cf-filter.netlify.app/#website",
             "name": "CF Filter",
             "alternateName": ["CF Problems Filter", "Codeforces Problem Filter"],
             "url": "https://cf-filter.netlify.app/",
-            "inLanguage": "en"
+            "inLanguage": "en",
+            "publisher": {
+              "@id": "https://cf-filter.netlify.app/#author"
+            }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://cf-filter.netlify.app/#author",
+            "name": "Mostafa Kamal",
+            "url": "https://codeforces.com/profile/m0stafa",
+            "sameAs": [
+              "https://github.com/mostafa-cse/cf-filter",
+              "https://www.linkedin.com/in/m0stafa-kamal/",
+              "https://codeforces.com/profile/m0stafa"
+            ]
           },
           {
             "@type": "WebApplication",
+            "@id": "https://cf-filter.netlify.app/#webapp",
             "name": "Codeforces Problem Filter & Multi-User Tracker (CF Filter)",
             "alternateName": "CF Problems Filter",
             "url": "https://cf-filter.netlify.app/",
+            "isPartOf": {
+              "@id": "https://cf-filter.netlify.app/#website"
+            },
             "description": "Filter and search Codeforces competitive programming problems by rating (800–3500), division (Div 1, Div 2, Div 3, Div 4, Educational, Global), algorithm tags (AND/OR), year, solved count, and bookmark status. Track solved, attempted, and unsolved problems for up to 7 Codeforces users simultaneously.",
             "applicationCategory": "DeveloperApplication",
             "applicationSubCategory": "Competitive Programming Tool",
@@ -94,14 +110,9 @@
             "inLanguage": "en",
             "image": "https://cf-filter.netlify.app/og-image.png",
             "screenshot": "https://cf-filter.netlify.app/og-image.png",
+            "sameAs": "https://github.com/mostafa-cse/cf-filter",
             "author": {
-              "@type": "Person",
-              "name": "Mostafa Kamal",
-              "url": "https://codeforces.com/profile/m0stafa",
-              "sameAs": [
-                "https://www.linkedin.com/in/m0stafa-kamal/",
-                "https://codeforces.com/profile/m0stafa"
-              ]
+              "@id": "https://cf-filter.netlify.app/#author"
             },
             "offers": {
               "@type": "Offer",
@@ -118,6 +129,47 @@
               "Sort by contest ID, date, rating, or solved count and export filtered lists to CSV"
             ],
             "keywords": "codeforces problem filter, codeforces problemset filter, codeforces tracker, upsolve tracker, competitive programming, rating filter, algorithm tags"
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://cf-filter.netlify.app/#faq",
+            "isPartOf": {
+              "@id": "https://cf-filter.netlify.app/#website"
+            },
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I filter Codeforces problems by rating, division, and algorithm tags?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Use the filter sidebar to choose contest divisions (Div. 1, Div. 2, Div. 3, Div. 4, Div. 1+2, Educational, or Global), set a rating range from 800 to 3500, and select from 36+ algorithm tags with AND or OR matching. You can also filter by contest year, problem index (A–L), and solved count."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does the multi-user Codeforces tracker work for upsolving?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Enter up to 7 Codeforces handles in the top tracker bar to inspect solved (AC), attempted, and unsolved problems across all tracked accounts side by side. Combine status filters like Unsolved or Attempted with division and rating filters to build an instant upsolve list."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I export filtered problems or save personal practice quotas?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Click Export in the toolbar to download your filtered Codeforces problemset as a CSV file, star individual problems to bookmark them, and click Set your quota in the header to keep a persistent practice target saved in your browser."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where does CF Filter get problem and submission data?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "CF Filter queries the official public Codeforces API (problemset.problems, contest.list, user.info, and user.status) directly from your browser with built-in request throttling and local caching so filters update quickly without requiring login or a backend account."
+                }
+              }
+            ]
           }
         ]
       }

@@ -21,6 +21,7 @@ export interface TrackedUser {
   submissions: Map<string, string>;
   solvedProblems: Set<string>;
   lastUpdated: number;
+  latestSubmissionId?: number;
 }
 
 export interface SerializedTrackedUser {
@@ -29,6 +30,15 @@ export interface SerializedTrackedUser {
   submissions?: Record<string, string>;
   solvedProblems?: string[];
   lastUpdated?: number;
+  latestSubmissionId?: number;
+}
+
+export interface DetectedSubmissionEvent {
+  handle: string;
+  problemId: string;
+  problemName?: string;
+  verdict: string;
+  solvedNow: boolean;
 }
 
 export type ProblemStatusFilter = 'all' | 'solved' | 'unsolved' | 'attempted';
@@ -82,11 +92,14 @@ export interface CFContestApi {
 }
 
 export interface CFSubmissionApi {
+  id?: number;
   contestId?: number;
+  creationTimeSeconds?: number;
   verdict?: string;
   problem?: {
     contestId?: number;
     index?: string;
+    name?: string;
   };
 }
 
@@ -156,6 +169,9 @@ export const CACHE_TTL_MS = 30 * 60 * 1000;
 export const CF_MIN_REQUEST_INTERVAL_MS = 2100;
 export const CF_DEFAULT_TIMEOUT_MS = 15000;
 export const CF_PROBLEMSET_TIMEOUT_MS = 25000;
+export const CF_AUTO_POLL_INTERVAL_MS = 15000;
+export const CF_AUTO_POLL_FAST_INTERVAL_MS = 5000;
+export const CF_RECENT_SUBMISSIONS_COUNT = 25;
 const MAX_CF_RETRIES = 2;
 const OTHER_CATEGORY_CONTESTS: number[] = [2010];
 const DIV12_CATEGORY_CONTESTS: number[] = [1930, 2029];
@@ -256,6 +272,8 @@ export const loadInitialTrackedUsers = (): TrackedUser[] => {
           : []
       ),
       lastUpdated: typeof u.lastUpdated === 'number' ? u.lastUpdated : Date.now(),
+      latestSubmissionId:
+        typeof u.latestSubmissionId === 'number' ? u.latestSubmissionId : undefined,
     }));
 };
 
@@ -316,22 +334,128 @@ export const formatNumber = (num: number): string => {
 export const buildSubmissionState = (submissions: CFSubmissionApi[]) => {
   const submissionMap = new Map<string, string>();
   const solvedProblems = new Set<string>();
+  let latestSubmissionId = 0;
+  let hasPendingVerdict = false;
 
   submissions.forEach((sub) => {
     const contestId = sub.contestId ?? sub.problem?.contestId;
     const index = sub.problem?.index;
-    if (contestId == null || !index || !sub.verdict) return;
+    const verdict = sub.verdict || 'TESTING';
+
+    if (verdict !== 'TESTING' && typeof sub.id === 'number' && sub.id > latestSubmissionId) {
+      latestSubmissionId = sub.id;
+    }
+
+    if (contestId == null || !index) return;
+
+    if (verdict === 'TESTING') {
+      hasPendingVerdict = true;
+    }
 
     const key = `${contestId}-${index}`;
-    if (!submissionMap.has(key) || sub.verdict === 'OK') {
-      submissionMap.set(key, sub.verdict);
+    const existing = submissionMap.get(key);
+    if (!existing || verdict === 'OK' || (existing === 'TESTING' && verdict !== 'TESTING')) {
+      submissionMap.set(key, verdict);
     }
-    if (sub.verdict === 'OK') {
+    if (verdict === 'OK') {
       solvedProblems.add(key);
     }
   });
 
-  return { submissionMap, solvedProblems };
+  return { submissionMap, solvedProblems, latestSubmissionId, hasPendingVerdict };
+};
+
+export interface MergedSubmissionState {
+  changed: boolean;
+  submissions: Map<string, string>;
+  solvedProblems: Set<string>;
+  latestSubmissionId: number;
+  hasPendingVerdict: boolean;
+  events: DetectedSubmissionEvent[];
+}
+
+export const mergeRecentSubmissions = (
+  user: TrackedUser,
+  recentSubmissions: CFSubmissionApi[]
+): MergedSubmissionState => {
+  const prevLatestId = user.latestSubmissionId;
+  const isInitialized = typeof prevLatestId === 'number';
+  let latestSubmissionId = prevLatestId ?? 0;
+  let changed = false;
+  let hasPendingVerdict = false;
+  let nextSubmissions: Map<string, string> | null = null;
+  let nextSolvedProblems: Set<string> | null = null;
+  const events: DetectedSubmissionEvent[] = [];
+
+  const ensureEditable = () => {
+    if (!nextSubmissions) nextSubmissions = new Map(user.submissions);
+    if (!nextSolvedProblems) nextSolvedProblems = new Set(user.solvedProblems);
+  };
+
+  for (const sub of recentSubmissions) {
+    const verdict = sub.verdict || 'TESTING';
+    if (verdict === 'TESTING') {
+      hasPendingVerdict = true;
+    } else if (typeof sub.id === 'number' && sub.id > latestSubmissionId) {
+      latestSubmissionId = sub.id;
+    }
+
+    const contestId = sub.contestId ?? sub.problem?.contestId;
+    const index = sub.problem?.index;
+    if (contestId == null || !index) continue;
+
+    const key = `${contestId}-${index}`;
+    const currentMap = nextSubmissions ?? user.submissions;
+    const currentSolved = nextSolvedProblems ?? user.solvedProblems;
+    const existing = currentMap.get(key);
+    const isNewSubmission = isInitialized && typeof sub.id === 'number' && sub.id > prevLatestId;
+
+    const pushEvent = (solvedNow: boolean) => {
+      if (!isInitialized || verdict === 'TESTING') return;
+      events.push({
+        handle: user.handle,
+        problemId: key,
+        problemName: sub.problem?.name,
+        verdict,
+        solvedNow,
+      });
+    };
+
+    if (verdict === 'OK') {
+      if (existing !== 'OK' || !currentSolved.has(key)) {
+        ensureEditable();
+        nextSubmissions!.set(key, 'OK');
+        nextSolvedProblems!.add(key);
+        changed = true;
+        pushEvent(true);
+      } else if (isNewSubmission) {
+        pushEvent(false);
+      }
+      continue;
+    }
+
+    if (!existing || (existing === 'TESTING' && verdict !== 'TESTING')) {
+      ensureEditable();
+      nextSubmissions!.set(key, verdict);
+      changed = true;
+      pushEvent(false);
+    } else if (isNewSubmission && verdict !== 'TESTING') {
+      pushEvent(false);
+    }
+  }
+
+  if (latestSubmissionId !== prevLatestId) {
+    changed = true;
+  }
+
+  return {
+    changed,
+    submissions: nextSubmissions ?? user.submissions,
+    solvedProblems: nextSolvedProblems ?? user.solvedProblems,
+    latestSubmissionId,
+    hasPendingVerdict,
+    events,
+  };
 };
 
 export const pickAvailableUserColor = (users: TrackedUser[]): string => {
@@ -556,6 +680,21 @@ export const fetchUserSubmissions = async (handle: string, signal?: AbortSignal)
     throw new Error('Unexpected user submission payload from Codeforces API');
   }
   return buildSubmissionState(result);
+};
+
+export const fetchRecentUserSubmissions = async (
+  handle: string,
+  count: number = CF_RECENT_SUBMISSIONS_COUNT,
+  signal?: AbortSignal
+): Promise<CFSubmissionApi[]> => {
+  const result = await cfApiGet<CFSubmissionApi[]>(
+    `https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=${count}`,
+    { signal, timeoutMs: CF_DEFAULT_TIMEOUT_MS, maxRetries: 1 }
+  );
+  if (!Array.isArray(result)) {
+    throw new Error('Unexpected user submission payload from Codeforces API');
+  }
+  return result;
 };
 
 export interface LoadProblemsResult {

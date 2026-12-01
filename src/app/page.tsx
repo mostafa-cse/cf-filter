@@ -95,6 +95,9 @@ export default function CodeforcesFilter() {
     onRefreshAllUsers: () => void ws.refreshAllUsers(),
     refreshingUsers: ws.refreshingUsers,
     refreshProgress: ws.refreshProgress,
+    autoPollEnabled: ws.autoPollEnabled,
+    autoPolling: ws.autoPolling,
+    onToggleAutoPoll: ws.toggleAutoPoll,
   };
 
   return (
@@ -252,6 +255,13 @@ export default function CodeforcesFilter() {
           onDismiss={() => ws.setUserError(null)}
         />
       )}
+      {ws.submissionNotice && (
+        <ApiAlertBanner
+          variant={ws.submissionNotice.tone}
+          message={ws.submissionNotice.message}
+          onDismiss={() => ws.setSubmissionNotice(null)}
+        />
+      )}
 
       {/* Mobile Menu Overlay */}
       {ws.mobileMenuOpen && (
@@ -303,6 +313,10 @@ export default function CodeforcesFilter() {
           onToggleBookmark={ws.toggleBookmark}
           problemStatusMap={ws.problemStatusMap}
           onClearFilters={ws.clearAllFilters}
+          hideTags={ws.hideTags}
+          onToggleHideTags={ws.toggleHideTags}
+          revealedTagProblems={ws.revealedTagProblems}
+          onToggleRevealProblemTags={ws.toggleRevealProblemTags}
         />
       </div>
 

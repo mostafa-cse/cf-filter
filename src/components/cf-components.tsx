@@ -22,6 +22,9 @@ import {
   Target,
   Linkedin,
   AlertCircle,
+  Eye,
+  EyeOff,
+  Radio,
 } from 'lucide-react';
 import {
   DIVISIONS,
@@ -333,6 +336,9 @@ export interface UserTrackerControlsProps {
   onRefreshAllUsers: () => void;
   refreshingUsers: boolean;
   refreshProgress?: { completed: number; total: number } | null;
+  autoPollEnabled?: boolean;
+  autoPolling?: boolean;
+  onToggleAutoPoll?: () => void;
   compact?: boolean;
 }
 
@@ -346,6 +352,9 @@ export function UserTrackerControls({
   onRefreshAllUsers,
   refreshingUsers,
   refreshProgress,
+  autoPollEnabled = true,
+  autoPolling = false,
+  onToggleAutoPoll,
   compact = false,
 }: UserTrackerControlsProps) {
   const refreshTitle =
@@ -416,22 +425,85 @@ export function UserTrackerControls({
             className="ml-1 p-1 hover:bg-blue-500/20 text-blue-400 rounded transition-colors disabled:opacity-50"
             title={refreshTitle}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshingUsers ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${refreshingUsers ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
           </button>
+          {onToggleAutoPoll && (
+            <button
+              type="button"
+              onClick={onToggleAutoPoll}
+              aria-pressed={autoPollEnabled}
+              aria-label={
+                autoPollEnabled
+                  ? 'Pause automatic submission polling'
+                  : 'Enable automatic submission polling'
+              }
+              title={
+                autoPollEnabled
+                  ? autoPolling
+                    ? 'Auto-sync: checking recent submissions...'
+                    : 'Auto-sync ON (checks every 15s & when returning to tab — click to pause)'
+                  : 'Auto-sync PAUSED (click to enable)'
+              }
+              className={`relative p-1 rounded transition-colors ${
+                autoPollEnabled
+                  ? 'text-emerald-400 hover:bg-emerald-500/20'
+                  : 'text-gray-400 hover:bg-[#21262d] hover:text-gray-200'
+              }`}
+            >
+              <Radio
+                className={`w-3.5 h-3.5 ${autoPolling ? 'animate-pulse' : ''}`}
+                aria-hidden="true"
+              />
+              {autoPollEnabled && (
+                <span
+                  className={`absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full ${
+                    autoPolling ? 'bg-emerald-300 animate-ping' : 'bg-emerald-400'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-// Dismissible Alert Banner for User & API Warnings
+// Dismissible Alert Banner for User, Polling & API Notices
 export interface ApiAlertBannerProps {
-  variant: 'error' | 'warning';
+  variant: 'error' | 'warning' | 'success' | 'info';
   message: string;
   onDismiss: () => void;
   onRetry?: () => void;
   retrying?: boolean;
 }
+
+const ALERT_VARIANT_STYLES = {
+  error: {
+    container: 'bg-red-500/10 border-red-500/30 text-red-300',
+    iconClass: 'text-red-400',
+    dismissHover: 'hover:bg-red-500/20',
+  },
+  warning: {
+    container: 'bg-amber-500/10 border-amber-500/30 text-amber-200',
+    iconClass: 'text-amber-400',
+    dismissHover: 'hover:bg-amber-500/20',
+  },
+  success: {
+    container: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200',
+    iconClass: 'text-emerald-400',
+    dismissHover: 'hover:bg-emerald-500/20',
+  },
+  info: {
+    container: 'bg-blue-500/10 border-blue-500/30 text-blue-200',
+    iconClass: 'text-blue-400',
+    dismissHover: 'hover:bg-blue-500/20',
+  },
+} as const;
 
 export function ApiAlertBanner({
   variant,
@@ -440,21 +512,16 @@ export function ApiAlertBanner({
   onRetry,
   retrying = false,
 }: ApiAlertBannerProps) {
-  const isError = variant === 'error';
+  const styles = ALERT_VARIANT_STYLES[variant];
+  const BannerIcon =
+    variant === 'success' ? CheckCircle2 : variant === 'info' ? Radio : AlertCircle;
   return (
     <div
-      role="alert"
-      className={`${
-        isError
-          ? 'bg-red-500/10 border-red-500/30 text-red-300'
-          : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-      } border-b px-4 py-2 flex items-center justify-between gap-3 text-sm flex-shrink-0`}
+      role={variant === 'error' || variant === 'warning' ? 'alert' : 'status'}
+      className={`${styles.container} border-b px-4 py-2 flex items-center justify-between gap-3 text-sm flex-shrink-0`}
     >
       <div className="flex items-center gap-2 min-w-0">
-        <AlertCircle
-          className={`w-4 h-4 flex-shrink-0 ${isError ? 'text-red-400' : 'text-amber-400'}`}
-          aria-hidden="true"
-        />
+        <BannerIcon className={`w-4 h-4 flex-shrink-0 ${styles.iconClass}`} aria-hidden="true" />
         <span className="truncate" title={message}>
           {message}
         </span>
@@ -474,11 +541,9 @@ export function ApiAlertBanner({
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss notification"
-          className={`p-1 rounded transition-colors ${
-            isError ? 'hover:bg-red-500/20' : 'hover:bg-amber-500/20'
-          }`}
+          className={`p-1 rounded transition-colors ${styles.dismissHover}`}
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -556,14 +621,14 @@ export function FilterSidebar({
 
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" aria-hidden="true" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
           <input
             type="text"
             placeholder="Search name or ID (1930A)..."
             aria-label="Search problems"
             value={filters.search}
             onChange={(e) => updateFilters((prev) => ({ ...prev, search: e.target.value }))}
-            className="w-full pl-10 pr-4 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-white focus:border-blue-500 transition-colors placeholder:text-gray-600"
+            className="w-full pl-10 pr-4 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-white focus:border-blue-500 transition-colors placeholder:text-gray-400"
           />
         </div>
 
@@ -816,7 +881,7 @@ export function FilterSidebar({
         >
           <div className="space-y-1.5">
             {userTrackerProps.trackedUsers.length === 0 && (
-              <p className="text-xs text-gray-500 pb-1">
+              <p className="text-xs text-gray-400 pb-1">
                 Track at least 1 Codeforces handle to filter by solved status.
               </p>
             )}
@@ -882,6 +947,29 @@ export function FilterSidebar({
   );
 }
 
+const CF_FAQ_ITEMS = [
+  {
+    question: 'How do I filter Codeforces problems by rating, division, and algorithm tags?',
+    answer:
+      'Use the filter sidebar to choose contest divisions (Div. 1, Div. 2, Div. 3, Div. 4, Div. 1+2, Educational, or Global), set a rating range from 800 to 3500, and select from 36+ algorithm tags with AND or OR matching. You can also filter by contest year, problem index (A–L), and solved count.',
+  },
+  {
+    question: 'How does the multi-user Codeforces tracker work for upsolving?',
+    answer:
+      'Enter up to 7 Codeforces handles in the top tracker bar to inspect solved (AC), attempted, and unsolved problems across all tracked accounts side by side. Combine status filters like Unsolved or Attempted with division and rating filters to build an instant upsolve list.',
+  },
+  {
+    question: 'Can I export filtered problems or save personal practice quotas?',
+    answer:
+      'Yes. Click Export in the toolbar to download your filtered Codeforces problemset as a CSV file, star individual problems to bookmark them, and click Set your quota in the header to keep a persistent practice target saved in your browser.',
+  },
+  {
+    question: 'Where does CF Filter get problem and submission data?',
+    answer:
+      'CF Filter queries the official public Codeforces API (problemset.problems, contest.list, user.info, and user.status) directly from your browser with built-in request throttling and local caching so filters update quickly without requiring login or a backend account.',
+  },
+] as const;
+
 // Main Table Area
 export interface ProblemsMainAreaProps {
   loading?: boolean;
@@ -904,6 +992,10 @@ export interface ProblemsMainAreaProps {
   onToggleBookmark: (problemId: string) => void;
   problemStatusMap: Map<string, ProblemStatus>;
   onClearFilters: () => void;
+  hideTags?: boolean;
+  onToggleHideTags?: () => void;
+  revealedTagProblems?: Set<string>;
+  onToggleRevealProblemTags?: (problemId: string) => void;
 }
 
 export function ProblemsMainArea({
@@ -927,6 +1019,10 @@ export function ProblemsMainArea({
   onToggleBookmark,
   problemStatusMap,
   onClearFilters,
+  hideTags = false,
+  onToggleHideTags,
+  revealedTagProblems,
+  onToggleRevealProblemTags,
 }: ProblemsMainAreaProps) {
   const startItem = filteredCount === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
   const endItem = Math.min(safeCurrentPage * pageSize, filteredCount);
@@ -988,6 +1084,31 @@ export function ProblemsMainArea({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {onToggleHideTags && (
+            <button
+              type="button"
+              onClick={onToggleHideTags}
+              aria-pressed={hideTags}
+              aria-label={hideTags ? 'Show problem tags' : 'Hide problem tags'}
+              title={
+                hideTags
+                  ? 'Problem tags are hidden (click to show all)'
+                  : 'Hide problem tags for spoiler-free practice'
+              }
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-sm border rounded-lg transition-colors whitespace-nowrap ${
+                hideTags
+                  ? 'bg-blue-500/15 border-blue-500/50 text-blue-300 hover:bg-blue-500/25'
+                  : 'bg-[#0d1117] border-[#30363d] text-gray-300 hover:border-gray-500 hover:text-white'
+              }`}
+            >
+              {hideTags ? (
+                <Eye className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <EyeOff className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{hideTags ? 'Show Tags' : 'Hide Tags'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onRefreshProblems}
@@ -996,7 +1117,7 @@ export function ProblemsMainArea({
             title="Refresh problems from Codeforces"
             className="p-2 bg-[#0d1117] border border-[#30363d] hover:border-gray-500 text-gray-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshingProblems || loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshingProblems || loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1232,14 +1353,17 @@ export function ProblemsMainArea({
                       }
                       aria-pressed={isBookmarked}
                       className={`transition-colors ${
-                        isBookmarked ? 'text-yellow-400' : 'text-gray-600 hover:text-yellow-400'
+                        isBookmarked ? 'text-yellow-400' : 'text-gray-400 hover:text-yellow-400'
                       }`}
                     >
-                      <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                      <Bookmark
+                        className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`}
+                        aria-hidden="true"
+                      />
                     </button>
                   </td>
                   <td className="px-2 py-3 border-b border-[#21262d]">
-                    <span className="font-mono text-sm text-gray-500">{problem.contestId}</span>
+                    <span className="font-mono text-sm text-gray-400">{problem.contestId}</span>
                   </td>
                   <td className="px-2 py-3 border-b border-[#21262d]">
                     <span className="font-mono text-sm text-gray-400">{problem.index}</span>
@@ -1247,10 +1371,22 @@ export function ProblemsMainArea({
                   <td className="px-2 py-3 border-b border-[#21262d]">
                     <div className="flex items-center gap-2">
                       {status?.solved && (
-                        <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" aria-label="Solved" />
+                        <>
+                          <CheckCircle2
+                            className="w-4 h-4 text-green-500 flex-shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">Solved</span>
+                        </>
                       )}
                       {status?.attempted && !status?.solved && (
-                        <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" aria-label="Attempted" />
+                        <>
+                          <XCircle
+                            className="w-4 h-4 text-red-500 flex-shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">Attempted</span>
+                        </>
                       )}
                       <a
                         href={`https://codeforces.com/problemset/problem/${problem.contestId}/${problem.index}`}
@@ -1287,7 +1423,7 @@ export function ProblemsMainArea({
                         {problem.rating}
                       </span>
                     ) : (
-                      <span className="text-gray-500 text-sm">-</span>
+                      <span className="text-gray-400 text-sm">-</span>
                     )}
                   </td>
                   <td className="px-2 py-3 border-b border-[#21262d]">
@@ -1306,24 +1442,50 @@ export function ProblemsMainArea({
                     </span>
                   </td>
                   <td className="px-2 py-3 border-b border-[#21262d]">
-                    <div className="flex flex-wrap gap-1">
-                      {problem.tags.slice(0, 2).map((tag) => (
-                        <span
-                          key={tag}
-                          className="text-xs px-2 py-0.5 bg-[#0d1117] rounded text-gray-400 border border-[#30363d] whitespace-nowrap"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                      {problem.tags.length > 2 && (
-                        <span
-                          className="text-xs px-2 py-0.5 bg-[#0d1117] rounded text-gray-500 border border-[#30363d] whitespace-nowrap"
-                          title={problem.tags.slice(2).join(', ')}
-                        >
-                          +{problem.tags.length - 2}
-                        </span>
-                      )}
-                    </div>
+                    {problem.tags.length === 0 ? (
+                      <span className="text-gray-400 text-sm">-</span>
+                    ) : hideTags && !revealedTagProblems?.has(problemId) ? (
+                      <button
+                        type="button"
+                        onClick={() => onToggleRevealProblemTags?.(problemId)}
+                        aria-label={`Reveal ${problem.tags.length} tags for ${problem.name}`}
+                        title="Click to reveal tags for this problem"
+                        className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 bg-[#0d1117] hover:bg-[#1c2128] rounded text-gray-400 hover:text-white border border-dashed border-[#30363d] transition-colors whitespace-nowrap"
+                      >
+                        <Eye className="w-3 h-3" aria-hidden="true" />
+                        <span>Hidden ({problem.tags.length})</span>
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {problem.tags.slice(0, 2).map((tag) => (
+                          <span
+                            key={tag}
+                            className="text-xs px-2 py-0.5 bg-[#0d1117] rounded text-gray-400 border border-[#30363d] whitespace-nowrap"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                        {problem.tags.length > 2 && (
+                          <span
+                            className="text-xs px-2 py-0.5 bg-[#0d1117] rounded text-gray-400 border border-[#30363d] whitespace-nowrap"
+                            title={problem.tags.slice(2).join(', ')}
+                          >
+                            +{problem.tags.length - 2}
+                          </span>
+                        )}
+                        {hideTags && onToggleRevealProblemTags && (
+                          <button
+                            type="button"
+                            onClick={() => onToggleRevealProblemTags(problemId)}
+                            aria-label={`Hide tags for ${problem.name}`}
+                            title="Hide tags again"
+                            className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-[#21262d] transition-colors"
+                          >
+                            <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td className="px-2 py-3 border-b border-[#21262d]">
                     <a
@@ -1334,7 +1496,7 @@ export function ProblemsMainArea({
                       className="p-1.5 hover:bg-[#21262d] rounded-lg text-gray-400 hover:text-white transition-colors inline-flex"
                       title="Open problem"
                     >
-                      <ExternalLink className="w-4 h-4" />
+                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
                     </a>
                   </td>
                 </tr>
@@ -1345,7 +1507,7 @@ export function ProblemsMainArea({
 
           {paginatedProblems.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20">
-              <Filter className="w-12 h-12 text-gray-600 mb-4" aria-hidden="true" />
+              <Filter className="w-12 h-12 text-gray-500 mb-4" aria-hidden="true" />
               <p className="text-gray-400">No problems match your filters</p>
               <button
                 type="button"
@@ -1356,6 +1518,40 @@ export function ProblemsMainArea({
               </button>
             </div>
           )}
+
+          {/* Below-the-fold Guide & FAQ (indexable by crawlers without intruding on workspace) */}
+          <section
+            aria-labelledby="cf-guide-heading"
+            className="border-t border-[#21262d] bg-[#0d1117] px-4 sm:px-6 py-8 mt-4"
+          >
+            <div className="max-w-5xl mx-auto space-y-5">
+              <div>
+                <h2 id="cf-guide-heading" className="text-base sm:text-lg font-semibold text-white">
+                  Codeforces Problem Filter &amp; Multi-User Upsolve Tracker
+                </h2>
+                <p className="mt-1.5 text-sm text-gray-400 leading-relaxed">
+                  Filter Codeforces competitive programming problems by rating (800–3500), contest
+                  division (Div. 1, Div. 2, Div. 3, Div. 4, Educational, Global), 36+ algorithm
+                  tags, contest year, index, and solve count, while tracking solved and unsolved
+                  problems for up to 7 Codeforces handles.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {CF_FAQ_ITEMS.map((item) => (
+                  <article
+                    key={item.question}
+                    className="rounded-lg border border-[#30363d] bg-[#161b22] p-4"
+                  >
+                    <h3 className="text-sm font-semibold text-white">{item.question}</h3>
+                    <p className="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
+                      {item.answer}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
         </div>
       )}
     </main>
@@ -1376,8 +1572,8 @@ export function PaginationFooter({
 }: PaginationFooterProps) {
   return (
     <footer className="h-12 bg-[#161b22] border-t border-[#30363d] flex items-center justify-between px-3 sm:px-4 flex-shrink-0 gap-2">
-      <div className="hidden sm:flex items-center gap-3 text-xs text-gray-500 sm:w-[170px] lg:w-[200px] flex-shrink-0">
-        <span className="font-medium text-gray-400 whitespace-nowrap">CF Filter</span>
+      <div className="hidden sm:flex items-center gap-3 text-xs text-gray-400 sm:w-[170px] lg:w-[200px] flex-shrink-0">
+        <span className="font-medium text-gray-300 whitespace-nowrap">CF Filter</span>
         <span className="hidden lg:inline">|</span>
         <span className="hidden lg:inline whitespace-nowrap">Powered by Codeforces API</span>
       </div>
@@ -1441,7 +1637,7 @@ export function PaginationFooter({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="LinkedIn profile"
-          className="flex items-center gap-1 text-xs text-gray-500 hover:text-blue-400 transition-colors"
+          className="flex items-center gap-1 text-xs text-gray-400 hover:text-blue-400 transition-colors"
         >
           <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
           <span className="hidden sm:inline">LinkedIn</span>
@@ -1450,7 +1646,7 @@ export function PaginationFooter({
           href="https://codeforces.com/profile/m0stafa"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-gray-500 hover:text-white transition-colors"
+          className="text-xs text-gray-400 hover:text-white transition-colors"
         >
           @m0stafa
         </a>

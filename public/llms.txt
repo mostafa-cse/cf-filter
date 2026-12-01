@@ -1,0 +1,17 @@
+# CF Filter — Codeforces Problem Filter & Multi-User Tracker
+
+> Free, fast client-side web app for filtering Codeforces competitive programming problems by rating (800–3500), contest division (Div. 1, Div. 2, Div. 3, Div. 4, Div. 1+2, Educational, Global), 36+ algorithm tags (AND/OR), contest year, problem index, and solve count — while tracking solved, attempted, and unsolved problems for up to 7 Codeforces users simultaneously.
+
+## Main Resources
+
+- [CF Filter Home](https://cf-filter.netlify.app/): Live interactive Codeforces problem filter, multi-user upsolve tracker, custom quotas, analytics charts, and CSV export.
+- [XML Sitemap](https://cf-filter.netlify.app/sitemap.xml): Canonical URL index for search engines.
+- [Robots Policy](https://cf-filter.netlify.app/robots.txt): Search crawler rules.
+- [GitHub Repository](https://github.com/mostafa-cse/cf-filter): Source code built with React, TypeScript, Vite, Tailwind CSS, and shadcn/ui.
+
+## Capabilities
+
+- **Problem Filtering**: Filter Codeforces problems by division, rating range (800–3500 or unrated), problem letter index (A–L), contest year range, solved-count bounds, and algorithm tags with AND/OR matching.
+- **Multi-User Tracking**: Load up to 7 Codeforces handles simultaneously to inspect per-user status (`AC`, `Tried`, `Not tried`) and combined solve counts.
+- **Practice & Upsolving Tools**: Bookmark problems locally, configure custom target quotas by rating or tag, view progress charts, and export filtered problem lists to CSV.
+- **Data Source**: Fetches public data directly from the [Codeforces API](https://codeforces.com/apiHelp) (`problemset.problems`, `contest.list`, `user.info`, and `user.status`).
