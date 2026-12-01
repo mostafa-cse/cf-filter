@@ -3,99 +3,146 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
+    <meta name="google-site-verification" content="wXgZVE8QiISh2Rpa2inrWrzknju6b-FFLxwgPmwgeb0" />
     <!-- Primary SEO -->
-    <title>CF Problems Filter — Search & Track Codeforces Problems</title>
-    <meta name="description" content="Filter and search Codeforces competitive programming problems by division, rating, tags, solved status, and more. Track solved problems for multiple users simultaneously." />
-    <meta name="keywords" content="codeforces, competitive programming, problem filter, CF filter, codeforces problems, programming contest, algorithm practice, rating filter, problem tracker, div1 div2 div3 div4, educational codeforces" />
-    <meta name="author" content="CF Problems Filter" />
-    <meta name="robots" content="index, follow" />
+    <title>Codeforces Problem Filter &amp; Multi-User Tracker | CF Filter</title>
+    <meta
+      name="description"
+      content="Filter Codeforces problems by rating (800–3500), division (Div 1–4, Educational), tags &amp; year. Track solved and unsolved problems for up to 7 users."
+    />
+    <meta
+      name="keywords"
+      content="codeforces problem filter, codeforces problems filter, codeforces problemset filter, codeforces problem tracker, codeforces upsolve tracker, cf filter, filter codeforces problems by rating, filter codeforces problems by division, filter codeforces problems by tags, codeforces unsolved problems, codeforces multi user tracker, codeforces div 1 div 2 div 3 div 4, educational codeforces problems, codeforces problem finder, competitive programming practice"
+    />
+    <meta name="author" content="Mostafa Kamal (@m0stafa)" />
+    <meta name="application-name" content="CF Filter" />
+    <meta name="apple-mobile-web-app-title" content="CF Filter" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://cf-filter.netlify.app/" />
     <meta name="theme-color" content="#0d1117" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="preconnect" href="https://codeforces.com" crossorigin />
+    <link rel="dns-prefetch" href="https://codeforces.com" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://cf-filter.netlify.app/" />
-    <meta property="og:title" content="CF Problems Filter — Search & Track Codeforces Problems" />
-    <meta property="og:description" content="Filter and search Codeforces competitive programming problems by division, rating, tags, solved status, and more. Track solved problems for multiple users simultaneously." />
+    <meta property="og:title" content="Codeforces Problem Filter &amp; Multi-User Tracker | CF Filter" />
+    <meta
+      property="og:description"
+      content="Filter Codeforces problems by rating (800–3500), division (Div 1–4, Educational), tags &amp; year. Track solved and unsolved problems for up to 7 users."
+    />
     <meta property="og:image" content="https://cf-filter.netlify.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="CF Problems Filter — a dark-themed interface for browsing and filtering Codeforces problems" />
-    <meta property="og:site_name" content="CF Problems Filter" />
+    <meta
+      property="og:image:alt"
+      content="Codeforces Problem Filter &amp; Multi-User Tracker interface with rating, division, and tag filters"
+    />
+    <meta property="og:site_name" content="CF Filter — Codeforces Problem Filter" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://cf-filter.netlify.app/" />
-    <meta name="twitter:title" content="CF Problems Filter — Search & Track Codeforces Problems" />
-    <meta name="twitter:description" content="Filter and search Codeforces competitive programming problems by division, rating, tags, solved status, and more. Track solved problems for multiple users simultaneously." />
+    <meta name="twitter:title" content="Codeforces Problem Filter &amp; Multi-User Tracker | CF Filter" />
+    <meta
+      name="twitter:description"
+      content="Filter Codeforces problems by rating (800–3500), division (Div 1–4, Educational), tags &amp; year. Track solved and unsolved problems for up to 7 users."
+    />
     <meta name="twitter:image" content="https://cf-filter.netlify.app/og-image.png" />
-    <meta name="twitter:image:alt" content="CF Problems Filter interface" />
+    <meta
+      name="twitter:image:alt"
+      content="Codeforces Problem Filter &amp; Multi-User Tracker interface"
+    />
 
     <!-- Web App Manifest (PWA) -->
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3'%3E%3C/polygon%3E%3C/svg%3E" type="image/svg+xml">
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3'%3E%3C/polygon%3E%3C/svg%3E"
+      type="image/svg+xml"
+    />
 
     <!-- Structured Data (JSON-LD) -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "CF Problems Filter",
-      "url": "https://cf-filter.netlify.app/",
-      "description": "Filter and search Codeforces competitive programming problems by division, rating, tags, solved status, year, and more. Track solved problems for up to 7 users simultaneously.",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Any",
-      "browserRequirements": "Requires JavaScript",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "featureList": [
-        "Filter by division (Div 1, 2, 3, 4, Educational, Global)",
-        "Filter by rating range (800–3500)",
-        "Filter by problem tags",
-        "Track multiple Codeforces users",
-        "Bookmark problems",
-        "Export results to CSV",
-        "Sort by date, rating, or solved count"
-      ],
-      "keywords": "codeforces, competitive programming, problem filter, algorithm practice",
-      "inLanguage": "en",
-      "isAccessibleForFree": true,
-      "image": "https://cf-filter.netlify.app/og-image.png"
-    }
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "CF Filter",
+            "alternateName": ["CF Problems Filter", "Codeforces Problem Filter"],
+            "url": "https://cf-filter.netlify.app/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Codeforces Problem Filter & Multi-User Tracker (CF Filter)",
+            "alternateName": "CF Problems Filter",
+            "url": "https://cf-filter.netlify.app/",
+            "description": "Filter and search Codeforces competitive programming problems by rating (800–3500), division (Div 1, Div 2, Div 3, Div 4, Educational, Global), algorithm tags (AND/OR), year, solved count, and bookmark status. Track solved, attempted, and unsolved problems for up to 7 Codeforces users simultaneously.",
+            "applicationCategory": "DeveloperApplication",
+            "applicationSubCategory": "Competitive Programming Tool",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "isAccessibleForFree": true,
+            "inLanguage": "en",
+            "image": "https://cf-filter.netlify.app/og-image.png",
+            "screenshot": "https://cf-filter.netlify.app/og-image.png",
+            "author": {
+              "@type": "Person",
+              "name": "Mostafa Kamal",
+              "url": "https://codeforces.com/profile/m0stafa",
+              "sameAs": [
+                "https://www.linkedin.com/in/m0stafa-kamal/",
+                "https://codeforces.com/profile/m0stafa"
+              ]
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Filter Codeforces problems by division (Div 1, Div 2, Div 3, Div 4, Div 1+2, Educational, Global)",
+              "Filter by rating range (800–3500 and Unrated)",
+              "Filter by 36+ algorithm and data-structure tags with AND/OR logic",
+              "Filter by contest year, problem index (A–L), and solved count",
+              "Track solved, attempted, and unsolved problems for up to 7 Codeforces users simultaneously",
+              "Set personal upsolve quotas and bookmark problems locally",
+              "Sort by contest ID, date, rating, or solved count and export filtered lists to CSV"
+            ],
+            "keywords": "codeforces problem filter, codeforces problemset filter, codeforces tracker, upsolve tracker, competitive programming, rating filter, algorithm tags"
+          }
+        ]
+      }
     </script>
-
-    <style>
-      /* Custom scrollbar for dark theme */
-      ::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #0d1117;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #30363d;
-        border-radius: 5px;
-        border: 2px solid #0d1117;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #484f58;
-      }
-      ::-webkit-scrollbar-corner {
-        background: #0d1117;
-      }
-    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Pre-mount SEO & instant paint shell; replaced automatically once React mounts -->
+      <main style="min-height:100vh;background:#0d1117;color:#c9d1d9;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:2rem;">
+        <section style="max-width:640px;text-align:center;">
+          <h1 style="font-size:1.75rem;font-weight:700;color:#ffffff;margin-bottom:0.75rem;">
+            Codeforces Problem Filter &amp; Multi-User Tracker
+          </h1>
+          <p style="color:#9ca3af;line-height:1.6;margin-bottom:1.25rem;">
+            Search and filter Codeforces problems by rating (800–3500), division (Div. 1, Div. 2, Div. 3, Div. 4, Educational, Global), algorithm tags, contest year, index, and solved count. Track solved, attempted, and unsolved problems for up to 7 Codeforces handles simultaneously, bookmark problems, set upsolve quotas, and export to CSV.
+          </p>
+          <p style="color:#60a5fa;font-size:0.875rem;">Loading Codeforces problemset...</p>
+        </section>
+      </main>
+    </div>
+    <noscript>
+      <div style="padding:1.5rem;color:#c9d1d9;background:#161b22;border-top:1px solid #30363d;font-family:system-ui,sans-serif;text-align:center;">
+        <p>JavaScript is required to interactively load live problems and user submissions from the Codeforces API.</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

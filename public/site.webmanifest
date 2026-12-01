@@ -1,7 +1,7 @@
 {
-  "name": "CF Problems Filter",
+  "name": "Codeforces Problem Filter & Tracker (CF Filter)",
   "short_name": "CF Filter",
-  "description": "Filter and search Codeforces competitive programming problems by division, rating, tags, and solved status.",
+  "description": "Filter Codeforces problems by rating (800–3500), division (Div 1–4, Educational), tags & year. Track solved and unsolved problems for up to 7 users.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d1117",

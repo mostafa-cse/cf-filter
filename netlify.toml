@@ -20,6 +20,11 @@
   [headers.values]
     Cache-Control = "public, max-age=86400"
 
+[[headers]]
+  for = "/*.png"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
 # Never cache HTML (ensures fresh deploys are picked up immediately)
 [[headers]]
   for = "/*.html"
