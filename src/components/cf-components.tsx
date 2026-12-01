@@ -947,29 +947,6 @@ export function FilterSidebar({
   );
 }
 
-const CF_FAQ_ITEMS = [
-  {
-    question: 'How do I filter Codeforces problems by rating, division, and algorithm tags?',
-    answer:
-      'Use the filter sidebar to choose contest divisions (Div. 1, Div. 2, Div. 3, Div. 4, Div. 1+2, Educational, or Global), set a rating range from 800 to 3500, and select from 36+ algorithm tags with AND or OR matching. You can also filter by contest year, problem index (A–L), and solved count.',
-  },
-  {
-    question: 'How does the multi-user Codeforces tracker work for upsolving?',
-    answer:
-      'Enter up to 7 Codeforces handles in the top tracker bar to inspect solved (AC), attempted, and unsolved problems across all tracked accounts side by side. Combine status filters like Unsolved or Attempted with division and rating filters to build an instant upsolve list.',
-  },
-  {
-    question: 'Can I export filtered problems or save personal practice quotas?',
-    answer:
-      'Yes. Click Export in the toolbar to download your filtered Codeforces problemset as a CSV file, star individual problems to bookmark them, and click Set your quota in the header to keep a persistent practice target saved in your browser.',
-  },
-  {
-    question: 'Where does CF Filter get problem and submission data?',
-    answer:
-      'CF Filter queries the official public Codeforces API (problemset.problems, contest.list, user.info, and user.status) directly from your browser with built-in request throttling and local caching so filters update quickly without requiring login or a backend account.',
-  },
-] as const;
-
 // Main Table Area
 export interface ProblemsMainAreaProps {
   loading?: boolean;
@@ -1518,40 +1495,6 @@ export function ProblemsMainArea({
               </button>
             </div>
           )}
-
-          {/* Below-the-fold Guide & FAQ (indexable by crawlers without intruding on workspace) */}
-          <section
-            aria-labelledby="cf-guide-heading"
-            className="border-t border-[#21262d] bg-[#0d1117] px-4 sm:px-6 py-8 mt-4"
-          >
-            <div className="max-w-5xl mx-auto space-y-5">
-              <div>
-                <h2 id="cf-guide-heading" className="text-base sm:text-lg font-semibold text-white">
-                  Codeforces Problem Filter &amp; Multi-User Upsolve Tracker
-                </h2>
-                <p className="mt-1.5 text-sm text-gray-400 leading-relaxed">
-                  Filter Codeforces competitive programming problems by rating (800–3500), contest
-                  division (Div. 1, Div. 2, Div. 3, Div. 4, Educational, Global), 36+ algorithm
-                  tags, contest year, index, and solve count, while tracking solved and unsolved
-                  problems for up to 7 Codeforces handles.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {CF_FAQ_ITEMS.map((item) => (
-                  <article
-                    key={item.question}
-                    className="rounded-lg border border-[#30363d] bg-[#161b22] p-4"
-                  >
-                    <h3 className="text-sm font-semibold text-white">{item.question}</h3>
-                    <p className="mt-1.5 text-xs sm:text-sm text-gray-400 leading-relaxed">
-                      {item.answer}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </section>
         </div>
       )}
     </main>
